@@ -251,6 +251,9 @@
                                             </td>
                                             <td>
                                                 <div class="font-weight-bold text-primary">{{ $pelaporan->judul }}</div>
+                                                @if (!empty($pelaporan->titik_koordinat))
+                                                    <small class="text-secondary d-block"><i class="fas fa-map-marker-alt mr-1"></i>{{ $pelaporan->titik_koordinat }}</small>
+                                                @endif
                                                 <small class="text-muted d-block">{{ $pelaporan->deskripsi }}</small>
                                             </td>
                                             <td>

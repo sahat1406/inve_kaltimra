@@ -3,7 +3,7 @@
             <a href="/">SIA-PLN</a>
         </div>
         <div class="sidebar-brand sidebar-brand-sm">
-            <a href="/">SIA-PLN</a>
+            <a href="/">SIA</a>
         </div>
         <ul class="sidebar-menu">
             <li class="menu-header">Dashboard</li>

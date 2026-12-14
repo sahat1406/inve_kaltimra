@@ -19,7 +19,6 @@
 }
 
 body,
-.main-wrapper,
 .main-content {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
     background-color: var(--bg-canvas) !important;
@@ -37,21 +36,37 @@ h1, h2, h3, h4, h5, h6,
 .navbar-bg {
     background: linear-gradient(135deg, var(--pln-navy) 0%, var(--pln-navy-mid) 55%, var(--pln-blue) 100%) !important;
     height: 70px !important;
+    z-index: 0 !important;
 }
 
 .main-navbar {
     height: 70px !important;
+    background: linear-gradient(135deg, var(--pln-navy) 0%, var(--pln-navy-mid) 55%, var(--pln-blue) 100%) !important;
+    box-shadow: 0 2px 12px rgba(10, 37, 64, 0.14);
 }
 
 .main-navbar .nav-link,
-.main-navbar .nav-link-user {
+.main-navbar .nav-link-user,
+.main-navbar .nav-link-user .d-lg-inline-block {
     color: #FFFFFF !important;
     font-weight: 500;
 }
 
+.main-navbar .nav-link i {
+    color: #FFFFFF !important;
+}
+
+.main-navbar .nav-link:hover,
+.main-navbar .nav-link-user:hover {
+    color: #BAE6FD !important;
+}
+
 /* Sidebar Korporat senada dengan Panel Kiri Login */
 .main-sidebar,
-.main-sidebar .sidebar-wrapper {
+.main-sidebar .sidebar-wrapper,
+.main-sidebar #sidebar-wrapper,
+body.sidebar-mini .main-sidebar,
+body.sidebar-mini .main-sidebar:after {
     background-color: var(--pln-navy) !important;
     box-shadow: 4px 0 24px rgba(10, 37, 64, 0.08) !important;
 }
@@ -72,10 +87,19 @@ h1, h2, h3, h4, h5, h6,
 
 .main-sidebar .sidebar-menu li.menu-header {
     color: #7DD3FC !important;
-    font-size: 0.68rem !important;
+    font-size: 0.68rem;
     font-weight: 700 !important;
     letter-spacing: 0.08em !important;
     margin-top: 12px;
+}
+
+body.sidebar-mini .main-sidebar .sidebar-menu > li.menu-header {
+    font-size: 0 !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: 8px 14px !important;
+    background-color: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
 }
 
 .main-sidebar .sidebar-menu li a {
@@ -105,8 +129,23 @@ h1, h2, h3, h4, h5, h6,
     color: #38BDF8 !important;
 }
 
+body.sidebar-mini .main-sidebar .sidebar-menu > li {
+    padding: 4px 10px !important;
+}
+
 body.sidebar-mini .main-sidebar .sidebar-menu > li > a {
-    margin: 4px 10px;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 45px !important;
+    height: 45px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.sidebar-mini .main-sidebar .sidebar-menu > li.active > a {
+    border-left: none;
+    border-radius: 10px;
 }
 
 /* Section Header */

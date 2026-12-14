@@ -2,42 +2,44 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
 use App\Models\Kategori;
-use App\Models\User;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class LihatKategoriTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $manager;
+    protected User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Buat user admin dan login
-        $role = Role::create(['role' => 'admin']);
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
 
-        $this->user = User::factory()->create([
-            'role_id' => $role->id,
-        ]);
-
-        $this->actingAs($this->user);
+        $this->manager = User::factory()->create(['role_id' => $managerRole->id]);
+        $this->admin   = User::factory()->create(['role_id' => $adminRole->id]);
     }
 
     /** @test */
-    public function user_dapat_melihat_daftar_kategori()
+    public function manager_dan_admin_dapat_melihat_daftar_kategori(): void
     {
-        // Buat data kategori
         Kategori::create(['kategori' => 'Elektronik']);
         Kategori::create(['kategori' => 'Furniture']);
 
-        // Kunjungi halaman index kategori
-        $response = $this->get('/kategori');
+        foreach ([$this->manager, $this->admin] as $user) {
+            $response = $this->actingAs($user)->get('/kategori');
 
-        $response->assertStatus(200);
-        $response->assertSee('Elektronik');
-        $response->assertSee('Furniture');
+            $response->assertStatus(200);
+            $response->assertViewIs('kategori.index');
+            $response->assertViewHas('kategories');
+            $response->assertSeeText('Elektronik');
+            $response->assertSeeText('Furniture');
+        }
     }
 }

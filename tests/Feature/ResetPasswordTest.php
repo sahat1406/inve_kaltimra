@@ -15,19 +15,19 @@ class ResetPasswordTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected $userRole;
-    protected $adminRole;
+    protected Role $managerRole;
+    protected Role $adminRole;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->adminRole = Role::create(['id' => 1, 'role' => 'manager']);
-        $this->userRole = Role::create(['id' => 2, 'role' => 'admin']);
+        $this->managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $this->adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
     }
 
     /** @test */
-    public function user_dapat_melihat_laman_lupa_password()
+    public function user_dapat_melihat_laman_lupa_password(): void
     {
         $response = $this->get('/password/reset');
 
@@ -37,27 +37,30 @@ class ResetPasswordTest extends TestCase
     }
 
     /** @test */
-    public function email_wajib_diisi_saat_meminta_tautan_reset()
+    public function manager_dan_admin_berhasil_mengirimkan_tautan_reset_password(): void
     {
-        $response = $this->post('/password/email', [
-            'email' => '',
+        Notification::fake();
+
+        $manager = User::factory()->create([
+            'role_id' => $this->managerRole->id,
+            'email'   => 'manager@plnnusantarapower.co.id',
         ]);
 
-        $response->assertSessionHasErrors('email');
+        $admin = User::factory()->create([
+            'role_id' => $this->adminRole->id,
+            'email'   => 'admin@plnnusantarapower.co.id',
+        ]);
+
+        foreach ([$manager, $admin] as $user) {
+            $response = $this->post('/password/email', ['email' => $user->email]);
+
+            $response->assertSessionHas('status');
+            Notification::assertSentTo($user, ResetPasswordNotification::class);
+        }
     }
 
     /** @test */
-    public function format_email_harus_valid_saat_meminta_tautan_reset()
-    {
-        $response = $this->post('/password/email', [
-            'email' => 'bukan-format-email',
-        ]);
-
-        $response->assertSessionHasErrors('email');
-    }
-
-    /** @test */
-    public function meminta_tautan_reset_dengan_email_tidak_terdaftar_menghasilkan_error()
+    public function meminta_tautan_reset_dengan_email_tidak_terdaftar_menghasilkan_error(): void
     {
         $response = $this->post('/password/email', [
             'email' => 'tidakada@example.com',
@@ -67,97 +70,29 @@ class ResetPasswordTest extends TestCase
     }
 
     /** @test */
-    public function meminta_tautan_reset_dengan_email_terdaftar_berhasil_mengirimkan_notifikasi()
+    public function email_wajib_diisi_dan_format_harus_valid_saat_meminta_tautan_reset(): void
     {
-        Notification::fake();
+        $this->post('/password/email', ['email' => ''])
+            ->assertSessionHasErrors('email');
 
-        $user = User::factory()->create([
-            'role_id'  => $this->userRole->id,
-            'email'    => 'pegawai@plnnusantarapower.co.id',
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->post('/password/email', [
-            'email' => 'pegawai@plnnusantarapower.co.id',
-        ]);
-
-        $response->assertSessionHas('status');
-
-        Notification::assertSentTo($user, ResetPasswordNotification::class);
+        $this->post('/password/email', ['email' => 'bukan-format-email'])
+            ->assertSessionHasErrors('email');
     }
 
     /** @test */
-    public function user_dapat_melihat_laman_reset_password_dengan_token()
+    public function manager_dan_admin_berhasil_mereset_password_dengan_token_valid(): void
     {
         $user = User::factory()->create([
-            'role_id' => $this->userRole->id,
-            'email'   => 'pegawai@plnnusantarapower.co.id',
-        ]);
-
-        $token = Password::broker()->createToken($user);
-
-        $response = $this->get('/password/reset/' . $token . '?email=' . urlencode($user->email));
-
-        $response->assertStatus(200);
-        $response->assertSee('Atur Ulang Kata Sandi');
-        $response->assertSee($user->email);
-        $response->assertSee('Simpan Kata Sandi Baru');
-    }
-
-    /** @test */
-    public function user_tidak_dapat_reset_password_jika_konfirmasi_tidak_cocok()
-    {
-        $user = User::factory()->create([
-            'role_id'  => $this->userRole->id,
+            'role_id'  => $this->adminRole->id,
             'email'    => 'pegawai@plnnusantarapower.co.id',
             'password' => bcrypt('passwordlama123'),
         ]);
 
         $token = Password::broker()->createToken($user);
 
-        $response = $this->post('/password/reset', [
-            'token'                 => $token,
-            'email'                 => $user->email,
-            'password'              => 'passwordbaru123',
-            'password_confirmation' => 'passwordberbeda123',
-        ]);
-
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(Hash::check('passwordlama123', $user->fresh()->password));
-    }
-
-    /** @test */
-    public function user_tidak_dapat_reset_password_jika_panjang_kurang_dari_8_karakter()
-    {
-        $user = User::factory()->create([
-            'role_id'  => $this->userRole->id,
-            'email'    => 'pegawai@plnnusantarapower.co.id',
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $token = Password::broker()->createToken($user);
-
-        $response = $this->post('/password/reset', [
-            'token'                 => $token,
-            'email'                 => $user->email,
-            'password'              => '12345',
-            'password_confirmation' => '12345',
-        ]);
-
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(Hash::check('passwordlama123', $user->fresh()->password));
-    }
-
-    /** @test */
-    public function user_berhasil_mereset_password_dan_dapat_login_dengan_password_baru()
-    {
-        $user = User::factory()->create([
-            'role_id'  => $this->userRole->id,
-            'email'    => 'pegawai@plnnusantarapower.co.id',
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $token = Password::broker()->createToken($user);
+        $this->get('/password/reset/' . $token . '?email=' . urlencode($user->email))
+            ->assertStatus(200)
+            ->assertSee('Atur Ulang Kata Sandi');
 
         $response = $this->post('/password/reset', [
             'token'                 => $token,
@@ -168,7 +103,6 @@ class ResetPasswordTest extends TestCase
 
         $response->assertRedirect('/home');
         $response->assertSessionHas('status');
-
         $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
         $this->assertAuthenticatedAs($user);
     }

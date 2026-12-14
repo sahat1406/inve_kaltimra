@@ -1,0 +1,84 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Aset;
+use App\Models\Kategori;
+use App\Models\Lokasi;
+use App\Models\Pelaporan;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
+use Tests\TestCase;
+
+class UnduhRekapLaporanAsetTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @test */
+    public function manager_dapat_mengunduh_rekap_laporan_perbaikan_terpilih_maupun_semua_dalam_format_pdf()
+    {
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $manager     = User::factory()->create(['role_id' => $managerRole->id]);
+
+        $kategori = Kategori::create(['kategori' => 'Elektronik']);
+        $lokasi   = Lokasi::create(['lokasi' => 'Ruang Kontrol']);
+
+        $aset = Aset::create([
+            'kd_aset'        => 'AST-PERB-01',
+            'nm_aset'        => 'Panel Monitor Kontrol',
+            'deskripsi'      => 'Monitor ruang kontrol utama',
+            'tgl_penambahan' => '2026-11-26',
+            'gambar'         => 'gambar/default.jpg',
+            'kategori_id'    => $kategori->id,
+            'lokasi_id'      => $lokasi->id,
+        ]);
+
+        $pelaporan1 = Pelaporan::create([
+            'aset_id'   => $aset->id,
+            'user_id'   => $manager->id,
+            'judul'     => 'Panel Berkedip',
+            'deskripsi' => 'Layar monitor berkedip',
+            'status'    => 'selesai',
+        ]);
+
+        $pelaporan2 = Pelaporan::create([
+            'aset_id'   => $aset->id,
+            'user_id'   => $manager->id,
+            'judul'     => 'Kabel HDMI Longgar',
+            'deskripsi' => 'Tampilan putus-putus',
+            'status'    => 'selesai',
+        ]);
+
+        $this->actingAs($manager)->get('/laporan-perbaikan')
+            ->assertStatus(200)
+            ->assertSee('Cetak Terpilih');
+
+        $capturedViewData = null;
+        View::composer('laporan-perbaikan.laporan', function ($view) use (&$capturedViewData) {
+            $capturedViewData = $view->getData();
+        });
+
+        $selectedResponse = $this->actingAs($manager)->get('/laporan-perbaikan/laporan?ids=' . $pelaporan1->id);
+        $selectedResponse->assertStatus(200);
+        $selectedResponse->assertHeader('content-type', 'application/pdf');
+        $this->assertCount(1, $capturedViewData['pelaporans']);
+        $this->assertSame($pelaporan1->id, $capturedViewData['pelaporans']->first()->id);
+
+        $allResponse = $this->actingAs($manager)->get('/laporan-perbaikan/laporan');
+        $allResponse->assertStatus(200);
+        $allResponse->assertHeader('content-type', 'application/pdf');
+        $this->assertCount(2, $capturedViewData['pelaporans']);
+    }
+
+    /** @test */
+    public function admin_tidak_dapat_mengunduh_rekap_laporan_perbaikan(): void
+    {
+        $adminRole = Role::create(['id' => 2, 'role' => 'admin']);
+        $admin     = User::factory()->create(['role_id' => $adminRole->id]);
+
+        $this->actingAs($admin)->get('/laporan-perbaikan')->assertRedirect('/');
+        $this->actingAs($admin)->get('/laporan-perbaikan/laporan')->assertRedirect('/');
+    }
+}

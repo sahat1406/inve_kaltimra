@@ -80,11 +80,7 @@ class UserController extends Controller
             'role_id' => 'required|exists:roles,id',
         ]);
 
-        $data = [
-            'name' => $request->name,
-            'email' => $request->email,
-            'role_id' => $request->role_id,
-        ];
+        $data = $request->only(['name', 'email', 'role_id']);
 
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);

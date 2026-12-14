@@ -28,7 +28,7 @@
 
                             <div class="form-group mb-3">
                                 <label>Nama Aset <span style="color: red">*</span></label>
-                                <input type="text" class="form-control @error('nm_aset') is-invalid @enderror" name="nm_aset" value="{{ old('nm_aset') }}" placeholder="Contoh: Meja, Kursi, Laptop">
+                                <input type="text" class="form-control @error('nm_aset') is-invalid @enderror" name="nm_aset" value="{{ old('nm_aset') }}">
                                 @error('nm_aset')
                                     <div class="text-danger">{{ $message }}</div>
                                 @enderror
@@ -38,9 +38,6 @@
                                 <div class="col-md-6 mb-3">
                                     <label>Quantity (Jumlah Aset) <span style="color: red">*</span></label>
                                     <input type="number" class="form-control @error('qty') is-invalid @enderror" name="qty" id="qty" min="1" max="100" value="{{ old('qty', 1) }}" required>
-                                    <small class="form-text text-muted">
-                                        Jika lebih dari 1 (misal: 10), sistem otomatis menambahkan 10 data aset terpisah (<b>[Nama Aset] 1</b> s/d <b>[Nama Aset] 10</b>) beserta QR Code unik masing-masing.
-                                    </small>
                                     @error('qty')
                                         <div class="text-danger">{{ $message }}</div>
                                     @enderror

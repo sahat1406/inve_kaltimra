@@ -66,9 +66,18 @@
                             <hr>
                             <div class="row my-2">
                                 <div class="col">
-                                    <label>Titik Koordinat <span style="color: red">*</span></label>
+                                    <label>Judul Laporan <span style="color: red">*</span></label>
                                     <input type="text" class="form-control" name="judul" id="judul" value="{{ old('judul') }}">
                                     @error('judul')
+                                        <div class="text-danger">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="row my-2">
+                                <div class="col">
+                                    <label>Titik Koordinat <span style="color: red">*</span></label>
+                                    <input type="text" class="form-control" name="titik_koordinat" id="titik_koordinat" value="{{ old('titik_koordinat') }}">
+                                    @error('titik_koordinat')
                                         <div class="text-danger">{{ $message }}</div>
                                     @enderror
                                 </div>

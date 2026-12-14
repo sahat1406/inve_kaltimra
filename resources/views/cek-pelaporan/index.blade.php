@@ -20,6 +20,7 @@
                                     <tr>
                                         <th>No</th>
                                         <th>Judul</th>
+                                        <th>Titik Koordinat</th>
                                         <th>Status</th>
                                         <th>Nama Aset</th>
                                         <th>Lokasi</th>
@@ -32,6 +33,7 @@
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>{{ $pelaporan->judul }}</td>
+                                            <td>{{ $pelaporan->titik_koordinat ?? '-' }}</td>
                                             <td>
                                                 @if ($pelaporan->status == 'menunggu')
                                                     <span class="badge badge-warning m-2">{{ $pelaporan->status }}</span>

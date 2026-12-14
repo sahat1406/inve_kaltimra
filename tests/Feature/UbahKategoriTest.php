@@ -2,71 +2,70 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Role;
 use App\Models\Kategori;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class UbahKategoriTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $manager;
+    protected User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Buat user admin dan login
-        $role = Role::factory()->create(['role' => 'admin']);
-        $this->user = User::factory()->create(['role_id' => $role->id]);
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
 
-        $this->actingAs($this->user);
+        $this->manager = User::factory()->create(['role_id' => $managerRole->id]);
+        $this->admin   = User::factory()->create(['role_id' => $adminRole->id]);
     }
 
     /** @test */
-    public function user_dapat_mengubah_data_kategori_dengan_input_valid()
+    public function manager_dan_admin_dapat_mengubah_data_kategori_dengan_input_valid(): void
     {
-        // Buat kategori awal
-        $kategori = Kategori::factory()->create([
-            'kategori' => 'Elektronik Lama',
-        ]);
+        foreach ([$this->manager, $this->admin] as $idx => $user) {
+            $kategori = Kategori::create(['kategori' => 'Kategori Lama ' . ($idx + 1)]);
 
-        // Data baru
-        $dataBaru = [
-            'kategori' => 'Elektronik Baru',
-        ];
+            $this->actingAs($user)->get("/kategori/{$kategori->id}/edit")
+                ->assertStatus(200)
+                ->assertViewIs('kategori.edit')
+                ->assertSee($kategori->kategori);
 
-        // Kirim PUT request
-        $response = $this->put("/kategori/{$kategori->id}", $dataBaru);
+            $response = $this->actingAs($user)->put("/kategori/{$kategori->id}", [
+                'kategori' => 'Kategori Baru ' . ($idx + 1),
+            ]);
 
-        // Redirect ke halaman kategori
-        $response->assertRedirect('/kategori');
-
-        // Cek perubahan data di database
-        $this->assertDatabaseHas('kategoris', [
-            'id' => $kategori->id,
-            'kategori' => 'Elektronik Baru',
-        ]);
+            $response->assertRedirect('/kategori');
+            $response->assertSessionHas('success', 'Berhasil mengedit data kategori !');
+            $this->assertDatabaseHas('kategoris', [
+                'id'       => $kategori->id,
+                'kategori' => 'Kategori Baru ' . ($idx + 1),
+            ]);
+        }
     }
 
     /** @test */
-    public function tidak_bisa_update_dengan_nama_kategori_yang_sama()
+    public function ubah_kategori_gagal_jika_kosong_atau_duplikat(): void
     {
-        // Buat dua kategori
-        Kategori::factory()->create(['kategori' => 'Komputer']);
-        $kategori2 = Kategori::factory()->create(['kategori' => 'Laptop']);
+        Kategori::create(['kategori' => 'Komputer']);
+        $kategori2 = Kategori::create(['kategori' => 'Laptop']);
 
-        // Coba ubah kategori2 menjadi "Komputer" yang sudah ada
-        $response = $this->put("/kategori/{$kategori2->id}", [
+        $this->actingAs($this->admin)->put("/kategori/{$kategori2->id}", [
+            'kategori' => '',
+        ])->assertSessionHasErrors('kategori');
+
+        $this->actingAs($this->admin)->put("/kategori/{$kategori2->id}", [
             'kategori' => 'Komputer',
-        ]);
+        ])->assertSessionHasErrors('kategori');
 
-        // Harus kembali karena gagal validasi
-        $response->assertSessionHasErrors('kategori');
-
-        // Pastikan data belum berubah
         $this->assertDatabaseHas('kategoris', [
-            'id' => $kategori2->id,
+            'id'       => $kategori2->id,
             'kategori' => 'Laptop',
         ]);
     }

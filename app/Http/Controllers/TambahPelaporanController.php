@@ -17,39 +17,31 @@ class TambahPelaporanController extends Controller
 
     public function getDataAset(Request $request)
     {
-        $qrCode = $request->input('result');
-        $aset = Aset::where('kd_aset', $qrCode)->first();
+        $aset = Aset::with(['kategori', 'lokasi'])
+            ->where('kd_aset', $request->input('result'))
+            ->first();
 
-        $dataAset = [
-            'id'        => null,
-            'nm_aset'   => null,
-            'kategori'  => null,
-            'lokasi'    => null
-        ];
-
-        if ($aset) {
-            $dataAset = [
-                'id'        => $aset->id,
-                'nm_aset'   => $aset->nm_aset,
-                'kategori'  => $aset->kategori->kategori,
-                'lokasi'    => $aset->lokasi->lokasi
-            ];
-        }
-
-        return response()->json($dataAset);
+        return response()->json([
+            'id'       => $aset?->id,
+            'nm_aset'  => $aset?->nm_aset,
+            'kategori' => $aset?->kategori?->kategori,
+            'lokasi'   => $aset?->lokasi?->lokasi,
+        ]);
     }
 
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'aset_id'       => 'required|exists:asets,id',
-            'judul'         => 'required',
-            'kondisi_aset'  => 'required'
+            'aset_id'         => 'required|exists:asets,id',
+            'judul'           => 'required|string|max:255',
+            'titik_koordinat' => 'required|string|max:255',
+            'kondisi_aset'    => 'required'
         ], [
-            'aset_id.required'      => 'Silakan scan barcode atau klik Cek Data aset terlebih dahulu !',
-            'aset_id.exists'        => 'Data aset tidak ditemukan !',
-            'judul.required'        => 'Form wajib diisi !',
-            'kondisi_aset.required' => 'Kondisi aset wajib dipilih !'
+            'aset_id.required'         => 'Silakan scan barcode atau klik Cek Data aset terlebih dahulu !',
+            'aset_id.exists'           => 'Data aset tidak ditemukan !',
+            'judul.required'           => 'Judul laporan wajib diisi !',
+            'titik_koordinat.required' => 'Titik koordinat wajib diisi !',
+            'kondisi_aset.required'    => 'Kondisi aset wajib dipilih !'
         ]);
 
         if ($validator->fails()) {
@@ -57,10 +49,11 @@ class TambahPelaporanController extends Controller
         }
 
         Pelaporan::create([
-            'aset_id'   => $request->aset_id,
-            'judul'     => $request->judul,
-            'deskripsi' => $request->kondisi_aset,
-            'user_id'   => Auth::id()
+            'aset_id'         => $request->aset_id,
+            'judul'           => $request->judul,
+            'titik_koordinat' => $request->titik_koordinat,
+            'deskripsi'       => $request->kondisi_aset,
+            'user_id'         => Auth::id()
         ]);
 
         return redirect('/tambah-pelaporan')->with('success', 'Berhasil menambahkan pelaporan baru');

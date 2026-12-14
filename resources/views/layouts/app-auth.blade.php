@@ -74,11 +74,6 @@
                 </div>
                 <div class="brand-badge mb-3"><i class="bi bi-qr-code-scan"></i><span>SIA-PLN &bull; Sistem Inventaris Aset</span></div>
                 <h1 class="fw-bold fs-2 mb-3 lh-sm">Sistem Inventaris Aset PLN Nusantara Power UP Kaltimra</h1>
-                <p class="text-white-50 mb-0" style="max-width:480px; font-size:0.95rem;"></p>
-            </div>
-            <div class="d-flex flex-column gap-3 my-4" style="max-width:480px;">
-                <div class="feature-item"><div class="feature-icon"><i class="bi bi-upc-scan"></i></div><div><div class="fw-semibold text-white small mb-1"></div><div class="text-white-50" style="font-size:0.8rem;"></div></div></div>
-                <div class="feature-item"><div class="feature-icon"><i class="bi bi-tools"></i></div><div><div class="fw-semibold text-white small mb-1"></div><div class="text-white-50" style="font-size:0.8rem;"></div></div></div>
             </div>
             <div class="small text-white-50">&copy; {{ date('Y') }} PT PLN Nusantara Power UP Kaltimra.</div>
         </div>

@@ -2,62 +2,61 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use App\Models\Kategori;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Kategori;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class TambahKategoriTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $manager;
+    protected User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Buat role admin dan login sebagai admin
-        $role = Role::create(['role' => 'admin']);
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
 
-        $this->user = User::factory()->create([
-            'role_id' => $role->id,
-        ]);
-
-        $this->actingAs($this->user);
+        $this->manager = User::factory()->create(['role_id' => $managerRole->id]);
+        $this->admin   = User::factory()->create(['role_id' => $adminRole->id]);
     }
 
     /** @test */
-    public function user_dapat_menambah_kategori_baru_dengan_data_valid()
+    public function manager_dan_admin_dapat_menambah_kategori_baru_dengan_data_valid(): void
     {
-        $response = $this->post('/kategori', [
-            'kategori' => 'Elektronik',
-        ]);
+        foreach ([$this->manager, $this->admin] as $idx => $user) {
+            $namaKategori = 'Kategori ' . ($idx + 1);
 
-        $response->assertRedirect('/kategori');
-        $response->assertSessionHas('success', 'Berhasil menambahkan kategori baru');
+            $this->actingAs($user)->get('/kategori/create')
+                ->assertStatus(200)
+                ->assertViewIs('kategori.create');
 
-        $this->assertDatabaseHas('kategoris', [
-            'kategori' => 'Elektronik',
-        ]);
+            $response = $this->actingAs($user)->post('/kategori', [
+                'kategori' => $namaKategori,
+            ]);
+
+            $response->assertRedirect('/kategori');
+            $response->assertSessionHas('success', 'Berhasil menambahkan kategori baru');
+            $this->assertDatabaseHas('kategoris', ['kategori' => $namaKategori]);
+        }
     }
 
     /** @test */
-    public function tambah_kategori_gagal_jika_input_kosong()
-    {
-        $response = $this->post('/kategori', []);
-
-        $response->assertSessionHasErrors(['kategori']);
-    }
-
-    /** @test */
-    public function tambah_kategori_gagal_jika_kategori_sudah_ada()
+    public function tambah_kategori_gagal_jika_duplikat_atau_kosong(): void
     {
         Kategori::create(['kategori' => 'Elektronik']);
 
-        $response = $this->post('/kategori', [
-            'kategori' => 'Elektronik',
-        ]);
+        $this->actingAs($this->admin)->post('/kategori', ['kategori' => 'Elektronik'])
+            ->assertSessionHasErrors('kategori');
 
-        $response->assertSessionHasErrors(['kategori']);
+        $this->actingAs($this->admin)->post('/kategori', [])
+            ->assertSessionHasErrors('kategori');
+
+        $this->assertCount(1, Kategori::all());
     }
 }

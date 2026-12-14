@@ -2,36 +2,46 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Auth\Events\Logout;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
 
 class LogoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
-    public function pengguna_dapat_logout()
+    protected Role $managerRole;
+    protected Role $adminRole;
+
+    protected function setUp(): void
     {
-        // Fake the event dispatcher
+        parent::setUp();
+
+        $this->managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $this->adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
+    }
+
+    /** @test */
+    public function manager_dan_admin_dapat_logout_dan_sesi_berakhir(): void
+    {
         Event::fake();
 
-        // Create and authenticate a user
-        $user = User::factory()->create();
-        $this->actingAs($user);
+        foreach ([$this->managerRole->id, $this->adminRole->id] as $roleId) {
+            $user = User::factory()->create(['role_id' => $roleId]);
 
-        // Perform logout
-        $this->post('/logout'); // Adjust if your logout route is different
+            $this->actingAs($user);
+            $response = $this->post('/logout');
 
-        // Assert that Logout event was dispatched
-        Event::assertDispatched(Logout::class, function ($event) use ($user) {
-            return $event->user->is($user) && $event->guard === 'web';
-        });
+            Event::assertDispatched(Logout::class, function ($event) use ($user) {
+                return $event->user->is($user) && $event->guard === 'web';
+            });
 
-        // Assert user is logged out
-        $this->assertGuest();
+            $response->assertRedirect('/');
+            $this->assertGuest();
+            $this->get('/home')->assertRedirect('/login');
+        }
     }
 }

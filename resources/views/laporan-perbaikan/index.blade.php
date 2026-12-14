@@ -29,6 +29,7 @@
                                         </th>
                                         <th>No</th>
                                         <th>Judul</th>
+                                        <th>Titik Koordinat</th>
                                         <th>Deskripsi</th>
                                         <th>Status</th>
                                         <th>Nama Aset</th>
@@ -45,6 +46,7 @@
                                             </td>
                                             <td>{{ $loop->iteration }}</td>
                                             <td>{{ $pelaporan->judul }}</td>
+                                            <td>{{ $pelaporan->titik_koordinat ?? '-' }}</td>
                                             <td>{{ $pelaporan->deskripsi }}</td>
                                             <td><span class="badge badge-success m-2">{{ $pelaporan->status }}</span></td>
                                             <td>{{ optional($pelaporan->aset)->nm_aset ?? '-' }}</td>

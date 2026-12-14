@@ -55,7 +55,7 @@ class KategoriController extends Controller
      */
     public function edit(string $id)
     {
-        $kategori = kategori::find($id);
+        $kategori = Kategori::findOrFail($id);
         return view('kategori.edit', [
             'kategori' => $kategori
         ]);
@@ -66,9 +66,9 @@ class KategoriController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $kategori = kategori::find($id);
+        $kategori = Kategori::findOrFail($id);
         $validator = Validator::make($request->all(), [
-            'kategori'  => 'required|unique:kategoris'
+            'kategori'  => 'required|unique:kategoris,kategori,' . $kategori->id
         ], [
             'kategori.required'  => 'Form wajib di isi !',
             'kategori.unique'    => 'Kategori sudah digunakan'

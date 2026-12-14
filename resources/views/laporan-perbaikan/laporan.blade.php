@@ -29,13 +29,14 @@
         <thead>
             <tr>
                 <th style="width: 5%;">No</th>
-                <th style="width: 13%;">Judul</th>
-                <th style="width: 22%;">Deskripsi</th>
-                <th style="width: 10%;">Status</th>
-                <th style="width: 15%;">Nama Aset</th>
-                <th style="width: 13%;">Lokasi</th>
-                <th style="width: 11%;">Tgl. Pelaporan</th>
-                <th style="width: 11%;">Selesai Perbaikan</th>
+                <th style="width: 12%;">Judul</th>
+                <th style="width: 13%;">Titik Koordinat</th>
+                <th style="width: 15%;">Deskripsi</th>
+                <th style="width: 9%;">Status</th>
+                <th style="width: 14%;">Nama Aset</th>
+                <th style="width: 12%;">Lokasi</th>
+                <th style="width: 10%;">Tgl. Pelaporan</th>
+                <th style="width: 10%;">Selesai Perbaikan</th>
             </tr>
         </thead>
         <tbody>
@@ -43,6 +44,7 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}</td>
                     <td class="text-left">{{ $pelaporan->judul }}</td>
+                    <td class="text-left">{{ $pelaporan->titik_koordinat ?? '-' }}</td>
                     <td class="text-left">{{ $pelaporan->deskripsi }}</td>
                     <td class="text-center">
                         <span class="status-badge">{{ $pelaporan->status }}</span>
@@ -54,7 +56,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="text-center">Belum ada data perbaikan selesai.</td>
+                    <td colspan="9" class="text-center">Belum ada data perbaikan selesai.</td>
                 </tr>
             @endforelse
         </tbody>

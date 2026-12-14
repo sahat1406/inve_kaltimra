@@ -56,7 +56,7 @@ class LokasiController extends Controller
      */
     public function edit(string $id)
     {
-        $lokasi = Lokasi::find($id);
+        $lokasi = Lokasi::findOrFail($id);
         return view('lokasi.edit', [
             'lokasi'   => $lokasi
         ]);
@@ -67,9 +67,9 @@ class LokasiController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $lokasi     = Lokasi::find($id);
+        $lokasi     = Lokasi::findOrFail($id);
         $validator  = Validator::make($request->all(), [
-            'lokasi'  => 'required|unique:lokasis'
+            'lokasi'  => 'required|unique:lokasis,lokasi,' . $lokasi->id
         ], [
             'lokasi.required'  => 'Form wajib di isi !',
             'lokasi.unique'    => 'lokasi sudah digunakan'

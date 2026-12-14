@@ -13,6 +13,7 @@ class Pelaporan extends Model
 
     protected $fillable = [
         'judul',
+        'titik_koordinat',
         'deskripsi',
         'status',
         'aset_id',

@@ -77,8 +77,13 @@
                         </div>
                         <hr>
                         <div class="form-group">
-                            <label for="judul">Titik Koordinat</label>
+                            <label for="judul">Judul Laporan</label>
                             <input type="text" name="judul" class="form-control" value="{{ $pelaporan->judul }}"
+                                disabled>
+                        </div>
+                        <div class="form-group">
+                            <label for="titik_koordinat">Titik Koordinat</label>
+                            <input type="text" name="titik_koordinat" class="form-control" value="{{ $pelaporan->titik_koordinat ?? '-' }}"
                                 disabled>
                         </div>
                         <div class="form-group">
@@ -100,7 +105,7 @@
                         @endphp
 
                         @if ($analisisPerbaikan)
-                            <label for="analisis_perbaikan">From Admin</label><br>
+                            <label for="analisis_perbaikan">Analisis Perbaikan (Manager)</label><br>
                             <div class="alert alert-light">
                                 {{ $analisisPerbaikan }}
                             </div>
@@ -111,7 +116,7 @@
                         @endif
 
                         @if ($feedbackReply && $feedbackReply->feedback_replies)
-                            <label for="feedback_replies">From User</label><br>
+                            <label for="feedback_replies">Balasan Admin</label><br>
                             <div class="alert alert-primary">
                                 {{ $feedbackReply->feedback_replies }}
                             </div>
@@ -146,7 +151,7 @@
         function confirmPerbaiki(id) {
             Swal.fire({
                 title: 'Konfirmasi',
-                text: 'Apakah Anda yakin ingin memngubah status pelaporan menjadi Sedang Diperbaiki?',
+                text: 'Apakah Anda yakin ingin mengubah status pelaporan menjadi Sedang Diperbaiki?',
                 icon: 'question',
                 showCancelButton: true,
                 confirmButtonColor: '#3085d6',

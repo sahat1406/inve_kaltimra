@@ -47,12 +47,12 @@
                                             <td><span class="badge badge-info">{{ ucfirst($user->role->role) }}</span></td>
                                             <td>
                                                 <a href="{{ route('user.edit', $user->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                                                <form action="{{ route('user.destroy', $user->id) }}" method="POST"
+                                                <form id="delete-user-{{ $user->id }}" action="{{ route('user.destroy', $user->id) }}" method="POST"
                                                     style="display: inline-block;">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Apakah Anda yakin ingin menghapus user ini?');">Hapus</button>
+                                                    <button type="button" class="btn btn-sm btn-danger swal-confirm"
+                                                        data-form="delete-user-{{ $user->id }}">Hapus</button>
                                                 </form>
                                             </td>
                                         </tr>

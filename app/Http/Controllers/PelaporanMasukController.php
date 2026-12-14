@@ -8,13 +8,17 @@ use Illuminate\Http\Request;
 use App\Models\FeedbackReply;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PelaporanMasukController extends Controller
 {
     public function index()
     {
         return view('pelaporan-masuk.index', [
-            'pelaporans'    => Pelaporan::whereNot('status', 'selesai')->orderBy('id', 'DESC')->get(),
+            'pelaporans'    => Pelaporan::with(['aset.lokasi', 'aset.kategori'])
+                ->whereNot('status', 'selesai')
+                ->orderBy('id', 'DESC')
+                ->get(),
         ]);
     }
 
@@ -40,16 +44,25 @@ class PelaporanMasukController extends Controller
 
     public function selesai(Request $request, $id)
     {
-        $pelaporan = Pelaporan::findOrFail($id);
-        $pelaporan->update(['status' => 'selesai']);
+        $validated = $request->validate([
+            'analisis_perbaikan' => 'required|string',
+        ], [
+            'analisis_perbaikan.required' => 'Analisis perbaikan wajib diisi.',
+        ]);
 
-        Feedback::updateOrCreate(
-            ['pelaporan_id' => $pelaporan->id],
-            [
-                'analisis_perbaikan' => $request->analisis_perbaikan,
-                'user_id'            => Auth::id(),
-            ]
-        );
+        $pelaporan = Pelaporan::findOrFail($id);
+
+        DB::transaction(function () use ($pelaporan, $validated) {
+            $pelaporan->update(['status' => 'selesai']);
+
+            Feedback::updateOrCreate(
+                ['pelaporan_id' => $pelaporan->id],
+                [
+                    'analisis_perbaikan' => $validated['analisis_perbaikan'],
+                    'user_id'            => Auth::id(),
+                ]
+            );
+        });
 
         return redirect()->back()->with('success', 'Berhasil mengubah status pelaporan menjadi Selesai');
     }

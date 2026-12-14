@@ -43,9 +43,14 @@
 
         <table>
             <tr>
-                <td><b>Titik Koordinat</b></td>
+                <td><b>Judul Laporan</b></td>
                 <td>:</td>
                 <td>{{ $pelaporan->judul }}</td>
+            </tr>
+            <tr>
+                <td><b>Titik Koordinat</b></td>
+                <td>:</td>
+                <td>{{ $pelaporan->titik_koordinat ?? '-' }}</td>
             </tr>
             <tr>
                 <td><b>Kondisi Aset</b></td>

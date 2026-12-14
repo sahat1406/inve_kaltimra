@@ -17,10 +17,20 @@ use Illuminate\Support\Str;
 
 class AsetController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $search = trim((string) $request->input('search', ''));
+
+        $asets = Aset::with(['kategori', 'lokasi'])->when($search !== '', function ($query) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nm_aset', 'LIKE', '%' . $search . '%')
+                    ->orWhere('kd_aset', 'LIKE', '%' . $search . '%');
+            });
+        })->orderBy('id', 'DESC')->get();
+
         return view('asets.index', [
-            'asets' => Aset::orderBy('id', 'DESC')->get()
+            'asets'  => $asets,
+            'search' => $search,
         ]);
     }
 
@@ -40,7 +50,7 @@ class AsetController extends Controller
         $today = now()->format('Y-m-d');
 
         $rules = [
-            'gambar'      => $isUpdate ? 'nullable|mimes:jpeg,jpg,png' : 'required|mimes:jpeg,jpg,png',
+            'gambar'      => $isUpdate ? 'nullable|mimes:jpeg,jpg,png|max:2048' : 'required|mimes:jpeg,jpg,png|max:2048',
             'nm_aset'     => 'required',
             'deskripsi'   => 'required',
             'kategori_id' => 'required',
@@ -50,6 +60,7 @@ class AsetController extends Controller
 
         $messages = [
             'gambar.mimes'            => 'Format gambar yang diizinkan: jpeg, jpg, png.',
+            'gambar.max'              => 'Ukuran gambar maksimal 2 MB.',
             'nm_aset.required'        => 'Form wajib diisi!',
             'deskripsi.required'      => 'Form wajib diisi!',
             'kategori_id.required'    => 'Form wajib dipilih!',
@@ -79,10 +90,7 @@ class AsetController extends Controller
 
         $gambar = null;
         if ($request->hasFile('gambar')) {
-            $path = 'gambar/';
-            $file = $request->file('gambar');
-            $fileName = $file->hashName();
-            $gambar = $file->storeAs($path, $fileName, 'public');
+            $gambar = $request->file('gambar')->store('gambar', 'public');
         }
 
         $qty = max(1, (int) $request->input('qty', 1));
@@ -179,13 +187,7 @@ class AsetController extends Controller
         $aset = Aset::with(['kategori', 'lokasi'])->findOrFail($id);
 
         // Pastikan QR code file tersedia di storage jika belum ada
-        $qrCodePath = 'qrcode/' . $aset->kd_aset . '.png';
-        if (!Storage::disk('public')->exists($qrCodePath)) {
-            $qrCode = new QrCode($aset->kd_aset);
-            $writer = new PngWriter();
-            $qrImage = $writer->write($qrCode);
-            Storage::disk('public')->put($qrCodePath, $qrImage->getString());
-        }
+        $this->ensureQrCodeExists($aset);
 
         // Ambil pelaporan lengkap dengan relasi feedback dan user pelapor
         $pelaporans = Pelaporan::with(['feedback', 'user'])->where('aset_id', $aset->id)->orderBy('id', 'DESC')->get();
@@ -239,11 +241,7 @@ class AsetController extends Controller
                 }
             }
 
-            $path = 'gambar/';
-            $file = $request->file('gambar');
-            $extension = $file->getClientOriginalExtension();
-            $fileName = uniqid() . '.' . $extension;
-            $gambar = $file->storeAs($path, $fileName, 'public');
+            $gambar = $request->file('gambar')->store('gambar', 'public');
         }
 
         $aset->update([
@@ -322,19 +320,26 @@ class AsetController extends Controller
     }
 
     /**
+     * Buat berkas gambar QR Code aset di storage publik apabila belum tersedia.
+     */
+    private function ensureQrCodeExists(Aset $aset, ?PngWriter $writer = null): void
+    {
+        $qrCodePath = 'qrcode/' . $aset->kd_aset . '.png';
+        if (!Storage::disk('public')->exists($qrCodePath)) {
+            $writer ??= new PngWriter();
+            $qrImage = $writer->write(new QrCode($aset->kd_aset));
+            Storage::disk('public')->put($qrCodePath, $qrImage->getString());
+        }
+    }
+
+    /**
      * Cetak label QR Code untuk satu aset
      */
     public function cetakQr(string $id)
     {
         $aset = Aset::with(['kategori', 'lokasi'])->findOrFail($id);
 
-        $qrCodePath = 'qrcode/' . $aset->kd_aset . '.png';
-        if (!Storage::disk('public')->exists($qrCodePath)) {
-            $qrCode = new QrCode($aset->kd_aset);
-            $writer = new PngWriter();
-            $qrImage = $writer->write($qrCode);
-            Storage::disk('public')->put($qrCodePath, $qrImage->getString());
-        }
+        $this->ensureQrCodeExists($aset);
 
         return view('asets.cetak-qr', [
             'aset' => $aset
@@ -360,12 +365,7 @@ class AsetController extends Controller
         // Pastikan QR code untuk semua aset sudah terbuat
         $writer = new PngWriter();
         foreach ($asets as $aset) {
-            $qrCodePath = 'qrcode/' . $aset->kd_aset . '.png';
-            if (!Storage::disk('public')->exists($qrCodePath)) {
-                $qrCode = new QrCode($aset->kd_aset);
-                $qrImage = $writer->write($qrCode);
-                Storage::disk('public')->put($qrCodePath, $qrImage->getString());
-            }
+            $this->ensureQrCodeExists($aset, $writer);
         }
 
         return view('asets.cetak-semua-qr', [

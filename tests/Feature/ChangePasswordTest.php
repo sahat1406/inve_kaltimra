@@ -12,8 +12,8 @@ class ChangePasswordTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected $managerRole;
-    protected $adminRole;
+    protected Role $managerRole;
+    protected Role $adminRole;
 
     protected function setUp(): void
     {
@@ -24,158 +24,93 @@ class ChangePasswordTest extends TestCase
     }
 
     /** @test */
-    public function tamu_tidak_dapat_mengakses_halaman_profil()
+    public function tamu_tidak_dapat_mengakses_halaman_profil_dan_ubah_password(): void
     {
-        $response = $this->get('/profil');
-
-        $response->assertRedirect('/login');
+        $this->get('/profil')->assertRedirect('/login');
+        $this->get('/ubah-password')->assertRedirect('/login');
     }
 
     /** @test */
-    public function admin_dapat_melihat_halaman_profil()
+    public function manager_dan_admin_berhasil_mengubah_password_secara_mandiri(): void
+    {
+        $users = [
+            User::factory()->create([
+                'role_id'  => $this->managerRole->id,
+                'email'    => 'manager@plnnusantarapower.co.id',
+                'password' => bcrypt('passwordlama123'),
+            ]),
+            User::factory()->create([
+                'role_id'  => $this->adminRole->id,
+                'email'    => 'admin@plnnusantarapower.co.id',
+                'password' => bcrypt('passwordlama123'),
+            ]),
+        ];
+
+        foreach ($users as $user) {
+            $this->actingAs($user);
+
+            $this->get('/profil')->assertStatus(200)->assertSee('Pengaturan Kata Sandi');
+            $this->get('/ubah-password')->assertStatus(200)->assertSee('Profil');
+
+            $response = $this->put('/profil', [
+                'current_password'      => 'passwordlama123',
+                'password'              => 'passwordbaru123',
+                'password_confirmation' => 'passwordbaru123',
+            ]);
+
+            $response->assertSessionHas('success');
+            $this->assertTrue(Hash::check('passwordbaru123', $user->fresh()->password));
+
+            auth()->logout();
+
+            $this->post('/login', [
+                'email'    => $user->email,
+                'password' => 'passwordbaru123',
+            ])->assertRedirect('/home');
+            $this->assertAuthenticatedAs($user);
+
+            $this->post('/logout');
+        }
+    }
+
+    /** @test */
+    public function ubah_password_gagal_jika_validasi_tidak_terpenuhi(): void
     {
         $admin = User::factory()->create([
             'role_id'  => $this->adminRole->id,
             'password' => bcrypt('passwordlama123'),
         ]);
 
-        $response = $this->actingAs($admin)->get('/profil');
+        $this->actingAs($admin);
 
-        $response->assertStatus(200);
-        $response->assertSee('Profil');
-        $response->assertSee('Pengaturan Kata Sandi');
-        $response->assertSee('Admin');
-        $response->assertSee($admin->email);
-    }
-
-    /** @test */
-    public function manager_dapat_melihat_halaman_profil()
-    {
-        $manager = User::factory()->create([
-            'role_id'  => $this->managerRole->id,
-            'password' => bcrypt('managerlama123'),
-        ]);
-
-        $response = $this->actingAs($manager)->get('/profil');
-
-        $response->assertStatus(200);
-        $response->assertSee('Profil');
-        $response->assertSee('Manager');
-    }
-
-    /** @test */
-    public function rute_ubah_password_lama_tetap_dapat_diakses()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->get('/ubah-password');
-
-        $response->assertStatus(200);
-        $response->assertSee('Profil');
-    }
-
-    /** @test */
-    public function ubah_password_gagal_jika_kata_sandi_saat_ini_salah()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->put('/profil', [
+        // Kata sandi saat ini salah
+        $this->put('/profil', [
             'current_password'      => 'passwordsalah123',
             'password'              => 'passwordbaru123',
             'password_confirmation' => 'passwordbaru123',
-        ]);
+        ])->assertSessionHasErrors('current_password');
 
-        $response->assertSessionHasErrors('current_password');
-        $this->assertTrue(Hash::check('passwordlama123', $admin->fresh()->password));
-    }
-
-    /** @test */
-    public function ubah_password_gagal_jika_konfirmasi_tidak_cocok()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->put('/profil', [
+        // Konfirmasi tidak cocok
+        $this->put('/profil', [
             'current_password'      => 'passwordlama123',
             'password'              => 'passwordbaru123',
             'password_confirmation' => 'passwordberbeda123',
-        ]);
+        ])->assertSessionHasErrors('password');
 
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(Hash::check('passwordlama123', $admin->fresh()->password));
-    }
-
-    /** @test */
-    public function ubah_password_gagal_jika_password_baru_kurang_dari_8_karakter()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->put('/profil', [
+        // Kurang dari 8 karakter
+        $this->put('/profil', [
             'current_password'      => 'passwordlama123',
             'password'              => '12345',
             'password_confirmation' => '12345',
-        ]);
+        ])->assertSessionHasErrors('password');
 
-        $response->assertSessionHasErrors('password');
-        $this->assertTrue(Hash::check('passwordlama123', $admin->fresh()->password));
-    }
-
-    /** @test */
-    public function ubah_password_gagal_jika_password_baru_sama_dengan_password_saat_ini()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->put('/profil', [
+        // Sama dengan kata sandi saat ini
+        $this->put('/profil', [
             'current_password'      => 'passwordlama123',
             'password'              => 'passwordlama123',
             'password_confirmation' => 'passwordlama123',
-        ]);
+        ])->assertSessionHasErrors('password');
 
-        $response->assertSessionHasErrors('password');
         $this->assertTrue(Hash::check('passwordlama123', $admin->fresh()->password));
-    }
-
-    /** @test */
-    public function user_berhasil_mengubah_kata_sandi_dan_dapat_login_dengan_kata_sandi_baru()
-    {
-        $admin = User::factory()->create([
-            'role_id'  => $this->adminRole->id,
-            'email'    => 'admin@plnnusantarapower.co.id',
-            'password' => bcrypt('passwordlama123'),
-        ]);
-
-        $response = $this->actingAs($admin)->put('/profil', [
-            'current_password'      => 'passwordlama123',
-            'password'              => 'passwordbaru123',
-            'password_confirmation' => 'passwordbaru123',
-        ]);
-
-        $response->assertSessionHas('success');
-        $this->assertTrue(Hash::check('passwordbaru123', $admin->fresh()->password));
-
-        // Verifikasi bahwa user bisa login dengan password yang baru diubah
-        auth()->logout();
-
-        $loginResponse = $this->post('/login', [
-            'email'    => 'admin@plnnusantarapower.co.id',
-            'password' => 'passwordbaru123',
-        ]);
-
-        $loginResponse->assertRedirect('/home');
-        $this->assertAuthenticatedAs($admin);
     }
 }

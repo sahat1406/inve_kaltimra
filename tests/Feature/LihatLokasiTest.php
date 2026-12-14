@@ -2,53 +2,49 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use App\Models\Lokasi;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Lokasi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class LihatLokasiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $manager;
+    protected User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Buat role dan user admin
-        $role = Role::create(['role' => 'admin']);
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
 
-        $this->user = User::factory()->create([
-            'role_id' => $role->id,
-        ]);
-
-        $this->actingAs($this->user);
+        $this->manager = User::factory()->create(['role_id' => $managerRole->id]);
+        $this->admin   = User::factory()->create(['role_id' => $adminRole->id]);
     }
 
     /** @test */
-    public function user_dapat_melihat_daftar_lokasi_barang()
+    public function manager_dan_admin_dapat_melihat_daftar_lokasi_aset(): void
     {
-        // Buat data lokasi dummy
-        Lokasi::factory()->count(3)->create();
+        $this->actingAs($this->admin)->get('/lokasi')
+            ->assertStatus(200)
+            ->assertViewIs('lokasi.index')
+            ->assertViewHas('lokasis', fn ($lokasis) => $lokasis->isEmpty());
 
-        // Akses halaman lokasi
-        $response = $this->get('/lokasi');
+        Lokasi::create(['lokasi' => 'Gedung Utama']);
+        Lokasi::create(['lokasi' => 'Ruang Server']);
 
-        $response->assertStatus(200);
-        $response->assertViewIs('lokasi.index');
-        $response->assertViewHas('lokasis');
-    }
+        foreach ([$this->manager, $this->admin] as $user) {
+            $response = $this->actingAs($user)->get('/lokasi');
 
-    /** @test */
-    public function halaman_lokasi_tampil_meski_lokasi_kosong()
-    {
-        $response = $this->get('/lokasi');
-
-        $response->assertStatus(200);
-        $response->assertViewIs('lokasi.index');
-        $response->assertViewHas('lokasis', function ($lokasis) {
-            return $lokasis->isEmpty();
-        });
+            $response->assertStatus(200);
+            $response->assertViewIs('lokasi.index');
+            $response->assertViewHas('lokasis');
+            $response->assertSeeText('Gedung Utama');
+            $response->assertSeeText('Ruang Server');
+        }
     }
 }

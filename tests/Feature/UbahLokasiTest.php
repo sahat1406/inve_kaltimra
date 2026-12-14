@@ -2,51 +2,69 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
-use App\Models\Role;
 use App\Models\Lokasi;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class UbahLokasiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $manager;
+    protected User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Buat role dan user admin
-        $role = Role::factory()->create(['role' => 'admin']);
-        $this->user = User::factory()->create(['role_id' => $role->id]);
+        $managerRole = Role::create(['id' => 1, 'role' => 'manager']);
+        $adminRole   = Role::create(['id' => 2, 'role' => 'admin']);
 
-        // Login sebagai admin
-        $this->actingAs($this->user);
+        $this->manager = User::factory()->create(['role_id' => $managerRole->id]);
+        $this->admin   = User::factory()->create(['role_id' => $adminRole->id]);
     }
 
     /** @test */
-    public function user_dapat_mengubah_data_lokasi_dengan_input_valid()
+    public function manager_dan_admin_dapat_mengubah_data_lokasi_dengan_input_valid(): void
     {
-        // Buat data lokasi awal
-        $lokasi = Lokasi::create([
-            'lokasi' => 'Gudang Lama'
-        ]);
+        foreach ([$this->manager, $this->admin] as $idx => $user) {
+            $lokasi = Lokasi::create(['lokasi' => 'Gudang Lama ' . ($idx + 1)]);
 
-        // Data update
-        $dataBaru = [
-            'lokasi' => 'Gudang Baru'
-        ];
+            $this->actingAs($user)->get("/lokasi/{$lokasi->id}/edit")
+                ->assertStatus(200)
+                ->assertViewIs('lokasi.edit')
+                ->assertSee($lokasi->lokasi);
 
-        // Kirim PUT request ke route update
-        $response = $this->put("/lokasi/{$lokasi->id}", $dataBaru);
+            $response = $this->actingAs($user)->put("/lokasi/{$lokasi->id}", [
+                'lokasi' => 'Gudang Baru ' . ($idx + 1),
+            ]);
 
-        // Assert redirect ke /lokasi
-        $response->assertRedirect('/lokasi');
+            $response->assertRedirect('/lokasi');
+            $response->assertSessionHas('success', 'Berhasil memperbarui data lokasi');
+            $this->assertDatabaseHas('lokasis', [
+                'id'     => $lokasi->id,
+                'lokasi' => 'Gudang Baru ' . ($idx + 1),
+            ]);
+        }
+    }
 
-        // Pastikan data di database diperbarui
+    /** @test */
+    public function ubah_lokasi_gagal_jika_kosong_atau_duplikat(): void
+    {
+        Lokasi::create(['lokasi' => 'Gedung Utama']);
+        $target = Lokasi::create(['lokasi' => 'Gudang Timur']);
+
+        $this->actingAs($this->admin)->put("/lokasi/{$target->id}", ['lokasi' => ''])
+            ->assertSessionHasErrors('lokasi');
+
+        $this->actingAs($this->admin)->put("/lokasi/{$target->id}", ['lokasi' => 'Gedung Utama'])
+            ->assertSessionHasErrors('lokasi');
+
         $this->assertDatabaseHas('lokasis', [
-            'id' => $lokasi->id,
-            'lokasi' => 'Gudang Baru'
+            'id'     => $target->id,
+            'lokasi' => 'Gudang Timur',
         ]);
     }
 }
